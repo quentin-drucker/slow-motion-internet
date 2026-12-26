@@ -1,0 +1,28 @@
+# Records page loads on a GitHub machine and offers them as a download; nothing is committed by itself.
+name: Record pages
+on:
+  workflow_dispatch:
+    inputs:
+      pages:
+        description: 'Pages to record, as name=https://… separated by spaces'
+        required: true
+permissions:
+  contents: read
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - env:
+          PAGES: ${{ inputs.pages }}
+          OUT: out
+        run: set -f; node tools/record.js $PAGES
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: recordings
+          path: out
