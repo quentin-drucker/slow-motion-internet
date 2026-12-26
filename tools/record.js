@@ -142,8 +142,9 @@ async function tidy(name, url, title, done, loadAt) {
       ['hostname', airports.get(codeFromHostname(info.hostname))],
       ['address', info.anycast ? null : toPlace(info)]];
     const [how, spot] = options.find(([, p]) => possible(p)) ?? ['nearby', home];
-    const known = places.findIndex((p) => p.city === spot.city && p.how === how && p.lat === spot.lat);
-    return known >= 0 ? known : places.push({ ...spot, how }) - 1;
+    // One dot per metro area, but never mix "somewhere nearby" with a city we are sure of.
+    const known = places.findIndex((p) => p.nearby === (how === 'nearby') && kmBetween(p, spot) < 80);
+    return { how, place: known >= 0 ? known : places.push({ ...spot, nearby: how === 'nearby' }) - 1 };
   };
 
   const requests = [];
@@ -162,7 +163,7 @@ async function tidy(name, url, title, done, loadAt) {
       tls: span(t.sslStart, t.sslEnd),
       send: at(t.sendStart), first: at(t.receiveHeadersEnd), end,
       trip: trips.has(r.response.remoteIPAddress) ? round(trips.get(r.response.remoteIPAddress)) : null,
-      place: await placeOf(r),
+      ...await placeOf(r),
       chunks: gather(r.chunks.map(([s, b]) => [round((s - zero) * 1000), b]), 10),
     });
   }
@@ -172,7 +173,7 @@ async function tidy(name, url, title, done, loadAt) {
   await writeFile(join(OUT, `${name}.json`), JSON.stringify(recording));
   const far = Math.max(...places.map((p) => kmBetween(home, p)));
   console.log(`${name}: "${title}" ${requests.length} requests, load ${recording.load} ms, ${Math.round(requests.reduce((s, r) => s + r.bytes, 0) / 1024)} KB, `
-    + `farthest ${Math.round(far)} km, from ${home.city}\n   ${places.map((p, i) => `${p.city} (${p.how}, ${requests.filter((r) => r.place === i).length})`).join(', ')}`);
+    + `farthest ${Math.round(far)} km, from ${home.city}\n   ${places.map((p, i) => `${p.nearby ? 'nearby' : p.city} (${requests.filter((r) => r.place === i).length})`).join(', ')}`);
 }
 
 const round = (ms) => Math.round(ms * 100) / 100;

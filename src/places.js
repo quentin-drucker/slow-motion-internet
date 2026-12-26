@@ -15,9 +15,10 @@ export function codeFromHeaders(headers) {
     ?? null;
 }
 
-/** Google names its machines after the nearest airport, e.g. iad23s96-in-f14.1e100.net. */
+/** Google names its machines after the nearest airport: iad23s96-in-f14.1e100.net, or pnseaa-ab-in-f10.1e100.net for SEA. */
 export function codeFromHostname(name = '') {
-  return name.match(/^(?:lc)?([a-z]{3})[a-z0-9]*-.*\.1e100\.net$/)?.[1].toUpperCase() ?? null;
+  const m = name.match(/^(?:([a-z]{3})\d+s\d+|[a-z]{2}([a-z]{3})[a-z])-.*\.1e100\.net$/);
+  return (m?.[1] ?? m?.[2])?.toUpperCase() ?? null;
 }
 
 const rad = Math.PI / 180;
