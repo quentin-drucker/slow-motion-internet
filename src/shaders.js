@@ -113,14 +113,46 @@ void main() {
 
 export const shade = {
   vertexShader: /* glsl */ `
-attribute vec3 aPos; attribute vec2 aLook; varying vec2 vP; varying float vA;
+attribute vec3 aPos, aLook; varying vec2 vP; varying vec2 vA; // size, strength, ripples or shadow
 void main() {
   vec3 z = normalize(aPos), x = normalize(cross(abs(z.y) > .95 ? vec3(1., 0., 0.) : vec3(0., 1., 0.), z)), y = cross(z, x);
-  vP = position.xy; vA = aLook.y;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(normalize(aPos + (x * position.x + y * position.y) * aLook.x) * 1.0006, 1.);
+  vP = position.xy; vA = aLook.yz;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(normalize(aPos + (x * position.x + y * position.y) * aLook.x) * 1.0012, 1.);
 }`,
-  fragmentShader: `uniform vec3 uDeep; varying vec2 vP; varying float vA;
-void main() { gl_FragColor = vec4(uDeep * .12, vA * smoothstep(1., .1, length(vP))); }`,
+  fragmentShader: /* glsl */ `uniform vec3 uDeep; uniform float uTime; varying vec2 vP; varying vec2 vA;
+void main() {
+  float r = length(vP), fade = smoothstep(1., .15, r);
+  float wave = sin(r * 21. - uTime * 5.);
+  vec4 ripple = vec4(mix(uDeep * .6, vec3(1.), step(0., wave)), vA.x * fade * abs(wave));
+  gl_FragColor = mix(vec4(uDeep * .12, vA.x * smoothstep(1., .1, r)), ripple, vA.y);
+}`,
+};
+
+// The way each request travels: a lacquer-colored cable lying in the milk, and stitches where it crosses land.
+export const cable = {
+  vertexShader: /* glsl */ `
+attribute vec3 aPos, aEnd; attribute vec4 aLook; // at sea, strength, number along the way, length
+uniform float uUnit;
+varying vec3 vN, vS, vV; varying vec2 vP; varying vec2 vA;
+void main() {
+  vec3 p = mix(aPos, aEnd, position.x + .5), n = normalize(p), s = normalize(cross(n, aEnd - aPos));
+  float w = uUnit * mix(.16, .62, aLook.x) * (.45 + .55 * aLook.y);
+  vP = vec2(position.x + .5, position.y * 2.); vA = aLook.xy;
+  vec4 q = modelViewMatrix * vec4(normalize(p + s * vP.y * w) * 1.0008, 1.);
+  vN = normalMatrix * n; vS = normalMatrix * s; vV = -q.xyz;
+  gl_Position = projectionMatrix * q;
+}`,
+  fragmentShader: /* glsl */ `${studio}
+varying vec3 vN, vS, vV; varying vec2 vP; varying vec2 vA;
+void main() {
+  float y = vP.y, core = clamp(y / .5, -1., 1.);
+  vec3 n = normalize(vN * sqrt(max(0., 1. - core * core)) + vS * core), v = normalize(vV);
+  float tube = smoothstep(.56, .46, abs(y));
+  vec3 c = mix(uDeep * .5, lacquer(n, v, uPaper), tube);
+  float a = mix(.28 * smoothstep(1., .5, abs(y)), 1., tube) * mix(.5, 1., vA.y);
+  float stitch = smoothstep(.0, .12, vP.x) * smoothstep(.62, .5, vP.x) * smoothstep(1., .6, abs(y));
+  gl_FragColor = mix(vec4(vec3(.98, .95, .92), stitch * .75 * mix(.35, 1., vA.y)), vec4(finish(c), a), vA.x);
+}`,
 };
 
 // A milk crown, after Edgerton: a thin wall thrown up in a ring, fingers along its rim, then a jet from the middle.

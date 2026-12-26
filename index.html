@@ -20,8 +20,16 @@
 
 <header>
   <h1>Slow-Motion Internet</h1>
-  <button id="choose" aria-expanded="false" aria-controls="pages"><b id="page-name">Loading…</b><span id="page-from"></span></button>
-  <div id="pages" class="sheet" hidden></div>
+  <button id="choose" aria-expanded="false" aria-controls="pages"><b id="page-name">Loading…</b></button>
+  <button id="from" aria-expanded="false" aria-controls="places"><i aria-hidden="true"></i>Starting from <b id="from-name">…</b></button>
+  <p id="page-from"></p>
+  <div id="pages" class="sheet list" hidden></div>
+  <div id="places" class="sheet" hidden>
+    <label for="city">Load it from which city?</label>
+    <input id="city" type="search" placeholder="Type a city, like London" autocomplete="off" spellcheck="false">
+    <div id="city-list" class="list"></div>
+    <p id="city-none" hidden>No city by that name here. Try a bigger one nearby, or click the globe.</p>
+  </div>
 </header>
 
 <nav aria-label="Options">
@@ -33,9 +41,11 @@
     <label>Flash every <output id="flash-out"></output> <input id="flash" type="range" min="0" max="7" step="1"></label>
     <p>Each flash freezes every drop where it is. Wide gaps mean fast drops.</p>
     <fieldset><legend>Lacquer</legend><div id="dyes"></div></fieldset>
+    <label class="check"><input id="traffic" type="checkbox"> Other readers around the world</label>
     <label class="check"><input id="names" type="checkbox"> City names</label>
   </div>
 </nav>
+<button id="compass" aria-label="Turn north back up" title="North up" hidden><svg id="needle" viewBox="0 0 40 40" aria-hidden="true"><path class="wait" d="M20 4l6 16H14z"/><path d="M20 36l-6-16h12z" fill="#0d0a0b"/></svg></button>
 
 <aside id="card" class="sheet" hidden aria-live="polite"></aside>
 <div id="toast" role="status"></div>
@@ -45,6 +55,7 @@
     <p id="clock" aria-hidden="true"><b id="ms">0</b> ms</p>
     <p id="story"></p>
   </div>
+  <button id="watch"><span class="go">Just watch</span><span class="stop">Stop watching</span></button>
   <div id="keys">
     <button id="play" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="play-icon"/></svg></button>
     <span id="slowed">Slowed by</span>
@@ -67,6 +78,8 @@
           <li><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="11" fill="#fff" stroke="#0d0a0b" stroke-width="2"/></svg><span><b>Milk drops</b> are answers coming back. Bigger means more data.</span></li>
           <li><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 30 9 16l5 8 6-13 6 13 5-8 3 14z" fill="#fff" stroke="#0d0a0b" stroke-width="2" stroke-linejoin="round"/><circle cx="8" cy="10" r="2"/><circle cx="20" cy="5" r="2"/><circle cx="32" cy="10" r="2"/></svg><span><b>Splashes</b> are data landing.</span></li>
           <li><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="6" cy="20" r="5" opacity=".2"/><circle cx="18" cy="20" r="5" opacity=".45"/><circle cx="31" cy="20" r="6"/></svg><span><b>Faded copies</b> show where a drop was at each camera flash. Wide gaps mean a fast drop.</span></li>
+          <li><svg viewBox="0 0 40 40" aria-hidden="true"><path class="wait" d="M0 17h22v7H0z"/><path d="M26 19h5v3h-5zM34 19h5v3h-5z"/></svg><span><b>Cables</b> run where a request crosses the sea. On land it hops, along a dotted line.</span></li>
+          <li><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 4h26v13H10v19H8z" fill="#fff" stroke="#0d0a0b" stroke-width="2"/></svg><span><b>The white “Start” flag</b> is where requests begin. Smaller traffic belongs to other readers.</span></li>
           <li><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M0 6h40v28H0z"/><path d="M4 13h9v3H4zM10 24h7v3h-7z" fill="#777"/><path class="wait" d="M13 13h13v3H13zM17 24h12v3H17z"/><path d="M26 13h9v3h-9zM29 24h7v3h-7z" fill="#fff"/></svg><span><b>Bars in the strip</b> are files: gray is getting ready, color is waiting, white is arriving.</span></li>
         </ul>
       </section>
@@ -78,11 +91,13 @@
           <dt>Right-drag</dt><dd>Rotate and tilt the view (or Shift-drag)</dd>
           <dt>Scroll</dt><dd>Zoom (or middle-drag, or + and −)</dd>
           <dt>Click the globe</dt><dd>Throw a drop of your own</dd>
-          <dt>Click a city</dt><dd>See what it sent</dd>
+          <dt>Click a city</dt><dd>See what it sent, or join another reader</dd>
           <dt>Drag the strip</dt><dd>Move through time, even backward</dd>
           <dt>Space</dt><dd>Play or pause</dd>
           <dt>← →</dt><dd>Step through time, with Shift for bigger steps</dd>
           <dt>Home, End</dt><dd>Jump to the start or finish</dd>
+          <dt>W</dt><dd>Just watch</dd>
+          <dt>N</dt><dd>Turn north back up</dd>
           <dt>?</dt><dd>Open this window again</dd>
         </dl>
         <dl data-kind="touch" hidden>
@@ -91,12 +106,12 @@
           <dt>Twist two fingers</dt><dd>Rotate the view</dd>
           <dt>Slide two fingers up or down</dt><dd>Tilt the view</dd>
           <dt>Tap the globe</dt><dd>Throw a drop of your own</dd>
-          <dt>Tap a city</dt><dd>See what it sent</dd>
+          <dt>Tap a city</dt><dd>See what it sent, or join another reader</dd>
           <dt>Drag the strip</dt><dd>Move through time, even backward</dd>
         </dl>
       </section>
     </div>
-    <p class="also"><b>Also:</b> press the page name at top left to pick another website, and choose how much to slow time beside the play button. Options has sound, colors and flash timing. Reset puts everything back.</p>
+    <p class="also"><b>Also:</b> at top left, press the page name to load another website, or “Starting from” to load it from any city you type. <b>Just watch</b> sits back and tours the world by itself. Choose how much to slow time beside the play button.</p>
   </div>
   <div id="intro-end"><button id="start" autofocus>Start watching</button></div>
 </dialog>

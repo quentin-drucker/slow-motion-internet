@@ -12,7 +12,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "node --test",
-    "record": "node tools/record.js"
+    "record": "node tools/record.js",
+    "measure": "node tools/measure.js"
   },
   "dependencies": {
     "@fontsource-variable/sofia-sans": "^6.0.0",

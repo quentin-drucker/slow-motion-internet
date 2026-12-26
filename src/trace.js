@@ -2,23 +2,27 @@
 // Everything is a function of the page's own clock (ms), which is why time can run backward.
 import { kmBetween, fastestRoundTrip } from './places.js';
 
+/** The round trip to a request's server, in ms. */
+export function roundTrip(recording, r) {
+  const far = fastestRoundTrip(kmBetween(recording.from, recording.places[r.place]));
+  // Cables wander and routers queue, but a handshake slower than this lost a packet or found a busy machine:
+  // the extra time was spent waiting, not traveling.
+  return Math.max(Math.min(r.trip ?? 0, far * 3 + 40), far, 0.2);
+}
+
 /** One drop per one-way trip. `out` drops carry a question from the reader, the others carry an answer. */
 export function dropsOf(recording) {
   const drops = [];
   recording.requests.forEach((r, request) => {
-    const far = fastestRoundTrip(kmBetween(recording.from, recording.places[r.place]));
-    // The browser times round trips only, so each way is taken as half of one.
-    // Cables wander and routers queue, but a handshake slower than this lost a packet or found a busy machine:
-    // the extra time was spent waiting, not traveling.
-    const half = Math.max(Math.min(r.trip ?? 0, far * 3 + 40), far, 0.2) / 2;
+    const half = roundTrip(recording, r) / 2; // the browser times round trips only, so each way is taken as half of one
     const add = (kind, out, t0, t1, bytes) => drops.push({ request, place: r.place, kind, out, t0, t1: Math.max(t1, t0 + 0.05), bytes });
-    const roundTrip = (kind, [a, b], bytes) => {
+    const thereAndBack = (kind, [a, b], bytes) => {
       const leg = Math.min(half, (b - a) / 2);
       add(kind, true, a, a + leg, bytes);
       add(kind, false, b - leg, b, bytes);
     };
-    if (r.connect) roundTrip('knock', r.connect, 60);
-    if (r.tls) roundTrip('secret', r.tls, 500);
+    if (r.connect) thereAndBack('knock', r.connect, 60);
+    if (r.tls) thereAndBack('secret', r.tls, 500);
     const leg = Math.min(half, (r.first - r.send) / 2);
     add('ask', true, r.send, r.send + leg, 400);
     const chunks = r.chunks.length ? r.chunks : [[r.first, r.bytes]];
