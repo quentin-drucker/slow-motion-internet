@@ -1,0 +1,52 @@
+# Slow-Motion Internet
+
+[![Drops of ink and milk crossing a red and white globe as a page loads](docs/slow-motion-internet.webp)](https://quentin-drucker.github.io/slow-motion-internet/)
+
+**[Play it](https://quentin-drucker.github.io/slow-motion-internet/)**
+
+Load a page and watch every request cross the globe, up to 1,000 times slower than life. Questions leave as drops of
+ink, answers come back as drops of milk, and bytes land in a splash. The look comes from early strobe photography: each
+flash freezes every drop where it is, so wide gaps mean fast drops.
+
+The page loads are real. Ten were recorded, from the first website (2 files) to weather.com (over 1,200).
+
+## What to try
+
+- **Drag the strip** at the bottom to move through time. Everything runs backward too, splashes included.
+- **Slow it down** from real time to 1,000×. At 1× you see why nobody notices any of this.
+- **Click the globe** to throw a drop of your own and learn the least time light would need to get there and back.
+- **Click a city** to see what it sent, how long a round trip took and how anyone knows it was that city.
+- **Compare pages.** The University of Tokyo's page comes mostly from Chicago. The Government of Tonga's crosses the Pacific.
+
+Keys: Space plays and pauses, the arrows step through time (Shift for bigger steps), Home and End jump. Drag turns the
+globe; scroll or pinch comes closer.
+
+## What is measured and what is worked out
+
+- **Measured:** when each request started, connected, was sent, was answered and finished, plus its size, from Chrome's
+  own network log.
+- **Travel time:** a browser can only time round trips, so each way is drawn as half of the quickest handshake with that
+  server. Much slower handshakes are treated as waiting, not travel.
+- **Where servers are:** first from clues the server gives in its reply, then its machine name, then a lookup of its
+  internet address, which can be wrong. A place is thrown out if light in fiber could not have made the trip in the time
+  measured. What is left with no believable place is labeled "Somewhere nearby."
+- **The paths** are the shortest way over the globe. Real cables wander, and nobody outside the networks can see where.
+- **Your own servers would differ.** The recordings were made on GitHub's machines in the American Midwest.
+
+## Record another page
+
+Run the **Record pages** workflow under Actions with `name=https://address`, download the result into
+`public/recordings/`, and add a line to `src/pages.js`. It also runs on your own computer with
+`npm run record -- name=https://address`, but the file then names the city you are in. Recordings leave out internet
+addresses, headers, cookies and everything after a `?`.
+
+## Run it
+
+```
+npm install
+npm run dev
+npm test
+```
+
+Built with three.js and Vite. The globe, drops, splashes and sounds are all made in code. Coastlines are from Natural
+Earth (public domain), type is Sofia Sans (Open Font License).

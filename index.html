@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Slow-Motion Internet</title>
+<meta name="description" content="Real page loads replayed as milk drops crossing a red lacquer globe, up to 1,000 times slower than life.">
+<meta property="og:title" content="Slow-Motion Internet">
+<meta property="og:description" content="Load a page and watch every request cross the globe, up to 1,000 times slower than life.">
+<meta property="og:image" content="https://quentin-drucker.github.io/slow-motion-internet/preview.jpg">
+<meta property="og:url" content="https://quentin-drucker.github.io/slow-motion-internet/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#4d0409">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23c0141c'/><path d='M16 5c5 7 8 10 8 14a8 8 0 0 1-16 0c0-4 3-7 8-14z' fill='%23fff'/></svg>">
+<script type="module" src="./src/main.js"></script>
+</head>
+<body>
+<canvas id="scene" aria-label="A globe with drops crossing it. Drag to turn it, scroll to come closer, click to throw a drop."></canvas>
+<div id="labels"></div>
+
+<header>
+  <h1>Slow-Motion Internet</h1>
+  <button id="choose" aria-expanded="false" aria-controls="pages"><b id="page-name">Loading…</b><span id="page-from"></span></button>
+  <div id="pages" class="sheet" hidden></div>
+</header>
+
+<nav aria-label="Options">
+  <button id="reset">Reset</button>
+  <button id="options" aria-expanded="false" aria-controls="panel">Options</button>
+  <div id="panel" class="sheet" hidden>
+    <label>Sound <input id="volume" type="range" min="0" max="1" step="0.05"></label>
+    <label>Flash every <output id="flash-out"></output> <input id="flash" type="range" min="0" max="7" step="1"></label>
+    <p>Each flash freezes every drop where it is. Wide gaps mean fast drops.</p>
+    <fieldset><legend>Lacquer</legend><div id="dyes"></div></fieldset>
+    <label class="check"><input id="names" type="checkbox"> City names</label>
+  </div>
+</nav>
+
+<aside id="card" class="sheet" hidden aria-live="polite"></aside>
+<div id="toast" role="status"></div>
+
+<footer>
+  <div id="now">
+    <p id="clock" aria-hidden="true"><b id="ms">0</b> ms</p>
+    <p id="story"></p>
+  </div>
+  <div id="keys">
+    <button id="play" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="play-icon"/></svg></button>
+    <span id="slowed">Slowed by</span>
+    <div id="speeds" role="radiogroup" aria-label="How slow"></div>
+  </div>
+  <div id="strip" role="slider" tabindex="0" aria-label="Time in the page load" aria-valuemin="0"><canvas id="film"></canvas></div>
+</footer>
+</body>
+</html>

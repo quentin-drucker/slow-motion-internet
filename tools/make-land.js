@@ -10,8 +10,17 @@ const H = W / 2;
 const topo = JSON.parse(readFileSync(createRequire(import.meta.url).resolve('world-atlas/land-50m.json')));
 const land = feature(topo, topo.objects.land);
 const shapes = land.type === 'FeatureCollection' ? land.features.map((f) => f.geometry) : [land.geometry];
-const d = shapes.flatMap((g) => (g.type === 'Polygon' ? [g.coordinates] : g.coordinates)).flat()
-  .map((ring) => `M${ring.map(([x, y]) => `${(((x + 180) / 360) * W).toFixed(1)} ${(((90 - y) / 180) * H).toFixed(1)}`).join('L')}Z`).join('');
+// The outlines run straight across the date line, so follow each one around and draw it once per turn of the map.
+function outline(ring) {
+  let shift = 0;
+  const pts = ring.map(([x, y], i) => {
+    if (i) { const jump = x - ring[i - 1][0]; if (jump > 180) shift -= 360; else if (jump < -180) shift += 360; }
+    return [x + shift, y];
+  });
+  if (Math.abs(pts.at(-1)[0] - pts[0][0]) > 180) pts.push([pts.at(-1)[0], -90], [pts[0][0], -90]); // Antarctica circles the pole
+  return [-360, 0, 360].map((turn) => `M${pts.map(([x, y]) => `${(((x + turn + 180) / 360) * W).toFixed(1)} ${(((90 - y) / 180) * H).toFixed(1)}`).join('L')}Z`).join('');
+}
+const d = shapes.flatMap((g) => (g.type === 'Polygon' ? [g.coordinates] : g.coordinates)).flat().map(outline).join('');
 const svg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><rect width="100%" height="100%"/><path d="${d}" fill="#fff" fill-rule="evenodd"/></svg>`);
 const layer = (sigma) => sharp(svg, { limitInputPixels: false }).blur(sigma).greyscale().raw().toBuffer();
 const [lip, body] = await Promise.all([layer(2.6), layer(14)]);
