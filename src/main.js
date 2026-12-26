@@ -468,6 +468,14 @@ function throwPing(spot) {
   let grabbed = null;
   let start = null;
   let gap = 0;
+  let twist = 0;
+  let middle = 0;
+  let mode = 'turn';
+  const swing = (dx, dy) => {
+    const { goal } = studio;
+    goal.heading += dx;
+    goal.lean = Math.max(-0.9, Math.min(1.3, goal.lean + dy));
+  };
   const zoom = (f) => { studio.goal.alt = Math.max(0.14, Math.min(6, studio.goal.alt * f)); };
   c.addEventListener('pointerdown', (e) => {
     sound.wake();
@@ -476,9 +484,10 @@ function throwPing(spot) {
     c.setPointerCapture(e.pointerId);
     held.set(e.pointerId, e);
     c.classList.add('held');
+    mode = e.button === 1 ? 'zoom' : e.button === 2 || e.shiftKey || e.ctrlKey ? 'swing' : 'turn';
     const hit = studio.pick(e.clientX, e.clientY);
     grabbed = hit && toLatLon(hit);
-    start = held.size === 1 ? { x: e.clientX, y: e.clientY, hit, moved: false } : null;
+    start = held.size === 1 && mode === 'turn' ? { x: e.clientX, y: e.clientY, hit, moved: false } : null;
     gap = 0;
   });
   c.addEventListener('pointermove', (e) => {
@@ -488,10 +497,20 @@ function throwPing(spot) {
     if (held.size === 2) {
       const [a, b] = [...held.values()];
       const now = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
-      if (gap) zoom(gap / now);
+      const angle = Math.atan2(b.clientY - a.clientY, b.clientX - a.clientX);
+      const y = (a.clientY + b.clientY) / 2;
+      if (gap) {
+        zoom(gap / now);
+        const d = angle - twist;
+        swing(Math.atan2(Math.sin(d), Math.cos(d)), (middle - y) * 0.005);
+      }
       gap = now;
+      twist = angle;
+      middle = y;
       return;
     }
+    if (mode === 'swing') { swing((e.clientX - old.clientX) * 0.006, (old.clientY - e.clientY) * 0.005); return; }
+    if (mode === 'zoom') { zoom(Math.exp((e.clientY - old.clientY) * 0.008)); return; }
     if (!start) return;
     if (!start.moved && Math.hypot(e.clientX - start.x, e.clientY - start.y) < 6) return;
     start.moved = true;
@@ -505,8 +524,10 @@ function throwPing(spot) {
       dLon = ((grabbed.lon - now.lon + 540) % 360) - 180;
     } else { // off the edge, or by a pole: turn at a steady pace
       const k = 0.11 * Math.min(1.6, view.alt);
-      dLat = (e.clientY - old.clientY) * k;
-      dLon = -(e.clientX - old.clientX) * k;
+      const x = (e.clientX - old.clientX) * k;
+      const y = (e.clientY - old.clientY) * k;
+      dLat = y * Math.cos(view.heading) + x * Math.sin(view.heading);
+      dLon = y * Math.sin(view.heading) - x * Math.cos(view.heading);
       grabbed = null;
     }
     view.lat = goal.lat = Math.max(-80, Math.min(80, view.lat + Math.max(-12, Math.min(12, dLat))));
@@ -520,6 +541,8 @@ function throwPing(spot) {
     grabbed = null;
     if (!held.size) c.classList.remove('held');
   };
+  c.addEventListener('contextmenu', (e) => e.preventDefault());
+  c.addEventListener('mousedown', (e) => { if (e.button === 1) e.preventDefault(); }); // no autoscroll
   c.addEventListener('pointerup', drop);
   c.addEventListener('pointercancel', drop);
   c.addEventListener('wheel', (e) => { e.preventDefault(); zoom(Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * 0.0028)); }, { passive: false });
@@ -528,6 +551,8 @@ function throwPing(spot) {
 addEventListener('pointerdown', sound.wake);
 addEventListener('keydown', (e) => {
   sound.wake();
+  if ($('intro').open) return;
+  if (e.key === '?') { openIntro(); return; }
   if (!show || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === 'Escape') { open('choose', 'pages', false); open('options', 'panel', false); closeCard(); return; }
   if (e.target.matches?.('input')) return;
@@ -535,9 +560,44 @@ addEventListener('keydown', (e) => {
   const step = show.end / (e.shiftKey ? 20 : 200);
   if (e.key === 'ArrowRight') seek(time + step);
   else if (e.key === 'ArrowLeft') seek(time - step);
+  else if (e.key === '+' || e.key === '=') studio.goal.alt = Math.max(0.14, studio.goal.alt * 0.8);
+  else if (e.key === '-') studio.goal.alt = Math.min(6, studio.goal.alt * 1.25);
   else if (e.key === 'Home') seek(0);
   else if (e.key === 'End') seek(show.end);
 });
+
+// ---------- the welcome window, on every visit ----------
+
+const intro = $('intro');
+let after = null; // what to do once it closes
+function openIntro() {
+  open('choose', 'pages', false);
+  open('options', 'panel', false);
+  const was = playing;
+  setPlaying(false);
+  after = () => setPlaying(was);
+  intro.showModal();
+}
+function showControls(kind) {
+  for (const b of $('devices').children) b.setAttribute('aria-pressed', b.dataset.kind === kind);
+  for (const list of intro.querySelectorAll('dl[data-kind]')) list.hidden = list.dataset.kind !== kind;
+}
+for (const b of $('devices').children) b.onclick = () => showControls(b.dataset.kind);
+showControls(matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse');
+intro.addEventListener('click', (e) => { if (e.target === intro) intro.close(); }); // a click outside the sheet
+$('start').onclick = $('intro-x').onclick = () => intro.close();
+intro.addEventListener('close', () => { sound.wake(); after?.(); after = null; });
+$('help').onclick = openIntro;
+function welcome() {
+  if (!intro.open) intro.showModal();
+  after = () => { // the replay behind the window was only a backdrop, so start it again from the top
+    time = 0;
+    if (calm) toast('Press play, or drag the strip to move through time.');
+    else setPlaying(true);
+  };
+}
+addEventListener('pageshow', (e) => { if (e.persisted) welcome(); }); // coming back with the browser's Back button
+welcome();
 
 // ---------- every frame ----------
 
@@ -586,7 +646,6 @@ document.fonts.ready.then(makeFilm);
 await studio.ready;
 await load(settings.page, { instant: true });
 requestAnimationFrame(frame);
-toast(calm ? 'Press play, or drag the strip to move through time.' : `Drag the strip to move through time. ${matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'} the globe to throw a drop of your own.`);
 
 // For the filming and measuring scripts in tools/.
 window.stageHand = { studio, seek, load, setPlaying, setSlow, get time() { return time; }, get end() { return show.end; } };

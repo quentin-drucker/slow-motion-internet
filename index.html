@@ -25,6 +25,7 @@
 </header>
 
 <nav aria-label="Options">
+  <button id="help">Help</button>
   <button id="reset">Reset</button>
   <button id="options" aria-expanded="false" aria-controls="panel">Options</button>
   <div id="panel" class="sheet" hidden>
@@ -51,5 +52,53 @@
   </div>
   <div id="strip" role="slider" tabindex="0" aria-label="Time in the page load" aria-valuemin="0"><canvas id="film"></canvas></div>
 </footer>
+
+<dialog id="intro" class="sheet" aria-labelledby="intro-title">
+  <button id="intro-x" class="close" aria-label="Close">×</button>
+  <div id="intro-body">
+    <h2 id="intro-title">Slow-Motion Internet</h2>
+    <p class="lead">Opening a web page takes a second or so. In that second your browser sends dozens of questions to computers around the world, then puts the answers together. This is a real recording of that, slowed down until you can watch it happen.</p>
+    <p>Use it to see where pages really come from, why distance makes them slow, and how much goes on behind one click.</p>
+    <div class="halves">
+      <section>
+        <h3>What you’re seeing</h3>
+        <ul>
+          <li><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="11" fill="#0d0a0b"/><circle cx="16" cy="16" r="2.5" fill="#fff"/></svg><span><b>Ink drops</b> are questions leaving the reader.</span></li>
+          <li><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="11" fill="#fff" stroke="#0d0a0b" stroke-width="2"/></svg><span><b>Milk drops</b> are answers coming back. Bigger means more data.</span></li>
+          <li><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 30 9 16l5 8 6-13 6 13 5-8 3 14z" fill="#fff" stroke="#0d0a0b" stroke-width="2" stroke-linejoin="round"/><circle cx="8" cy="10" r="2"/><circle cx="20" cy="5" r="2"/><circle cx="32" cy="10" r="2"/></svg><span><b>Splashes</b> are data landing.</span></li>
+          <li><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="6" cy="20" r="5" opacity=".2"/><circle cx="18" cy="20" r="5" opacity=".45"/><circle cx="31" cy="20" r="6"/></svg><span><b>Faded copies</b> show where a drop was at each camera flash. Wide gaps mean a fast drop.</span></li>
+          <li><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M0 6h40v28H0z"/><path d="M4 13h9v3H4zM10 24h7v3h-7z" fill="#777"/><path class="wait" d="M13 13h13v3H13zM17 24h12v3H17z"/><path d="M26 13h9v3h-9zM29 24h7v3h-7z" fill="#fff"/></svg><span><b>Bars in the strip</b> are files: gray is getting ready, color is waiting, white is arriving.</span></li>
+        </ul>
+      </section>
+      <section>
+        <h3>How to move around</h3>
+        <div id="devices"><button data-kind="mouse">Computer</button><button data-kind="touch">Phone or tablet</button></div>
+        <dl data-kind="mouse">
+          <dt>Left-drag</dt><dd>Move around the globe</dd>
+          <dt>Right-drag</dt><dd>Rotate and tilt the view (or Shift-drag)</dd>
+          <dt>Scroll</dt><dd>Zoom (or middle-drag, or + and −)</dd>
+          <dt>Click the globe</dt><dd>Throw a drop of your own</dd>
+          <dt>Click a city</dt><dd>See what it sent</dd>
+          <dt>Drag the strip</dt><dd>Move through time, even backward</dd>
+          <dt>Space</dt><dd>Play or pause</dd>
+          <dt>← →</dt><dd>Step through time, with Shift for bigger steps</dd>
+          <dt>Home, End</dt><dd>Jump to the start or finish</dd>
+          <dt>?</dt><dd>Open this window again</dd>
+        </dl>
+        <dl data-kind="touch" hidden>
+          <dt>One finger</dt><dd>Move around the globe</dd>
+          <dt>Pinch</dt><dd>Zoom</dd>
+          <dt>Twist two fingers</dt><dd>Rotate the view</dd>
+          <dt>Slide two fingers up or down</dt><dd>Tilt the view</dd>
+          <dt>Tap the globe</dt><dd>Throw a drop of your own</dd>
+          <dt>Tap a city</dt><dd>See what it sent</dd>
+          <dt>Drag the strip</dt><dd>Move through time, even backward</dd>
+        </dl>
+      </section>
+    </div>
+    <p class="also"><b>Also:</b> press the page name at top left to pick another website, and choose how much to slow time beside the play button. Options has sound, colors and flash timing. Reset puts everything back.</p>
+  </div>
+  <div id="intro-end"><button id="start" autofocus>Start watching</button></div>
+</dialog>
 </body>
 </html>

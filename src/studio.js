@@ -81,7 +81,7 @@ export function createStudio(canvas) {
   ghosts.mesh.renderOrder = 3;
 
   // The camera hangs over a point on the globe and leans back as it comes down, so nearby hops show their height.
-  const view = { lat: 30, lon: -60, alt: 2.6 };
+  const view = { lat: 30, lon: -60, alt: 2.6, heading: 0, lean: 0 }; // heading and lean (radians) are the viewer's own tilt on top
   const goal = { ...view };
   const inset = { bottom: 0 };
   const P = new THREE.Vector3();
@@ -89,10 +89,10 @@ export function createStudio(canvas) {
   const look = new THREE.Vector3();
   function aim() {
     toVec(view.lat, view.lon, P);
-    N.set(0, 1, 0).addScaledVector(P, -P.y).normalize();
-    const tilt = 0.9 * (1 - ease(0.2, 1.9, view.alt));
+    N.set(0, 1, 0).addScaledVector(P, -P.y).normalize().applyAxisAngle(P, view.heading);
+    const tilt = Math.max(0, Math.min(1.35, 0.9 * (1 - ease(0.2, 1.9, view.alt)) + view.lean));
     camera.position.copy(P).addScaledVector(P, view.alt * Math.cos(tilt)).addScaledVector(N, -view.alt * Math.sin(tilt));
-    look.copy(P).multiplyScalar(1 - ease(0.9, 2.3, view.alt));
+    look.copy(P).multiplyScalar(Math.max(1 - ease(0.9, 2.3, view.alt), ease(0, 0.5, view.lean)));
     camera.up.copy(N);
     camera.lookAt(look);
     camera.updateMatrixWorld();
@@ -171,7 +171,7 @@ export function createStudio(canvas) {
       const far = points.reduce((m, p) => (p.angleTo(home) > m.angleTo(home) ? p : m), home);
       const mid = home.clone().add(far).normalize();
       const reach = Math.max(...points.map((p) => p.angleTo(mid)), 0.02);
-      Object.assign(goal, toLatLon(mid));
+      Object.assign(goal, toLatLon(mid), { heading: 0, lean: 0 });
       goal.alt = Math.min(3.5, Math.max(0.95, reach * 3.5)) * Math.max(1, Math.min(1.75, 1.05 / camera.aspect));
       goal.lat = Math.max(-70, Math.min(70, goal.lat));
     },
@@ -180,6 +180,8 @@ export function createStudio(canvas) {
       view.lat += (goal.lat - view.lat) * k;
       view.lon += (((goal.lon - view.lon + 540) % 360 + 360) % 360 - 180) * k;
       view.alt *= (goal.alt / view.alt) ** k;
+      view.heading += Math.atan2(Math.sin(goal.heading - view.heading), Math.cos(goal.heading - view.heading)) * k;
+      view.lean += (goal.lean - view.lean) * k;
       shared.uTime.value = seconds;
       aim();
       for (const c of [shades, pools, solid, ghosts, crowns, beads]) c.start();

@@ -18,8 +18,18 @@ The page loads are real. Ten were recorded, from the first website (2 files) to 
 - **Click a city** to see what it sent, how long a round trip took and how anyone knows it was that city.
 - **Compare pages.** The University of Tokyo's page comes mostly from Chicago. The Government of Tonga's crosses the Pacific.
 
-Keys: Space plays and pauses, the arrows step through time (Shift for bigger steps), Home and End jump. Drag turns the
-globe; scroll or pinch comes closer.
+## Controls
+
+A welcome window explains the picture and the controls on every visit; **Help** or `?` brings it back.
+
+| | Computer | Phone or tablet |
+|---|---|---|
+| Move around the globe | Left-drag | One finger |
+| Rotate and tilt the view | Right-drag, or Shift-drag | Twist two fingers, or slide them up or down |
+| Zoom | Scroll, middle-drag, or `+` and `-` | Pinch |
+| Throw a drop | Click the globe | Tap the globe |
+| Move through time | Drag the strip, or arrow keys (Shift for bigger steps), Home, End | Drag the strip |
+| Play or pause | Space | Play button |
 
 ## What is measured and what is worked out
 
